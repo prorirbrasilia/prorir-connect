@@ -81,6 +81,8 @@ body.prosthesis{--accent:#79573a;--glow:#f1e6d7;--bg:#dbcfbc;--panel:#fff9ee;--i
 .prosthesis h1{font-family:Georgia,'Times New Roman',serif;font-weight:normal;color:#79573a}.prosthesis .art img{object-position:50% 60%}.prosthesis button{border-radius:10px}
 @media(max-width:739px){.newyear .art,.women .art,.dentist .art{aspect-ratio:16/10}.reception .art,.prosthesis .art{aspect-ratio:16/9}}
 
+#soundToggle{margin-top:17px;background:transparent;color:var(--accent);border:1px solid var(--border);font-size:14px;min-height:42px;padding:10px 16px}
+#soundToggle:not([hidden])+#again{margin-top:9px}
 </style>
 </head>
 <body>
@@ -101,11 +103,13 @@ body.prosthesis{--accent:#79573a;--glow:#f1e6d7;--bg:#dbcfbc;--panel:#fff9ee;--i
       <p id="name" hidden></p>
       <p id="message"></p>
       <p class="signature">Marconi e equipe PróRir Brasília</p>
+      <button id="soundToggle" type="button" hidden>Ouvir som</button>
       <button id="again" type="button">Ver novamente</button>
     </section>
     <noscript>Uma homenagem da equipe PróRir Brasília. Habilite JavaScript para abrir o cartão.</noscript>
   </div>
 </main>
+<audio id="cardAudio" preload="auto" playsinline hidden></audio>
 <script>
 const dates=[{"id":"ano-novo","title":"Feliz Ano Novo!","message":"Um novo calendário, novas possibilidades. Que o ano que começa traga coragem para recomeçar, motivos para sorrir e sonhos que se tornam realidade. Que venha um ano extraordinário!","theme":"newyear","headline":"Um novo começo","intro":"Uma mensagem para abrir o ano com esperança.","symbol":"✦"},{"id":"mulher","title":"Dia Internacional da Mulher","message":"Que nenhuma mulher precise diminuir seus sonhos para caber nas expectativas dos outros. Hoje reconhecemos histórias, conquistas, vozes e a liberdade de escolher o próprio caminho.","theme":"women","headline":"Celebramos suas conquistas","intro":"Uma homenagem à força de quem transforma o mundo.","symbol":"✿"},{"id":"pascoa","title":"Feliz Páscoa!","message":"A Páscoa nos convida a renovar a fé e a esperança. Que a alegria do recomeço encontre lugar em sua casa e que a paz acompanhe sua família em cada novo dia.","theme":"easter","headline":"É tempo de renovação","intro":"Uma mensagem de esperança para esta Páscoa.","symbol":"✧"},{"id":"trabalhador","title":"Feliz Dia do Trabalhador!","message":"Por trás de cada resultado há pessoas que chegam, resolvem, aprendem e fazem acontecer. Hoje é dia de reconhecer o valor do seu trabalho. Que nunca faltem respeito, oportunidades e orgulho do que você constrói.","theme":"work","headline":"Seu trabalho tem valor","intro":"Hoje celebramos quem faz acontecer.","symbol":"✴"},{"id":"maes","title":"Feliz Dia das Mães!","message":"Há gestos de cuidado que se tornam lembranças para toda a vida. Nesta data, nossa homenagem a todas as mães e a quem acolhe, protege e ensina com amor. Que sejam sempre reconhecidas e abraçadas.","theme":"mothers","headline":"Um abraço em forma de homenagem","intro":"Uma mensagem dedicada a quem cuida com amor.","symbol":"♡"},{"id":"pais","title":"Feliz Dia dos Pais!","message":"Ensinar pelo exemplo, oferecer segurança e estar presente nos pequenos momentos: são gestos que deixam marcas para sempre. Nossa homenagem a todos os pais e a quem assume esse papel com carinho e responsabilidade.","theme":"fathers","headline":"Presença que deixa marcas","intro":"Uma homenagem para o Dia dos Pais.","symbol":"✦"},{"id":"secretaria","title":"Dia da Secretaria e Recepção","message":"Antes do atendimento, é o seu acolhimento que faz o paciente se sentir em casa. Entre agendas, telefonemas e imprevistos, você organiza muito mais do que horários: constrói confiança. Feliz Dia da Secretaria e Recepção!","theme":"reception","headline":"O primeiro sorriso da clínica","intro":"Uma homenagem a quem acolhe cada paciente.","symbol":"✺"},{"id":"dentista","title":"Feliz Dia do Cirurgião-Dentista!","message":"Por trás de cada sorriso recuperado existe conhecimento, escuta, precisão e responsabilidade. Que sua trajetória na Odontologia continue transformando vidas, devolvendo confiança e construindo histórias de saúde. Parabéns pelo seu dia!","theme":"dentist","headline":"A arte de devolver sorrisos","intro":"Uma homenagem à vocação de cuidar.","symbol":"✧"},{"id":"protese","title":"Dia do Técnico em Prótese Dentária","message":"De um detalhe quase invisível nasce uma grande transformação. Seu olhar técnico, sua paciência e sua habilidade dão forma a próteses que devolvem conforto, função e autoestima. Hoje celebramos as mãos que ajudam a reconstruir sorrisos.","theme":"prosthesis","headline":"A precisão que transforma","intro":"Uma homenagem a quem dá forma aos sorrisos.","symbol":"✷"},{"id":"asb-tsb","title":"Feliz Dia do ASB e do TSB!","message":"Você está presente antes, durante e depois de cada atendimento. Da preparação do consultório à biossegurança, sua atenção aos detalhes faz com que a equipe trabalhe com confiança e o paciente se sinta protegido. Hoje, quem merece os aplausos é você. Parabéns pelo seu dia!","theme":"asb","headline":"Quem cuida de cada detalhe merece reconhecimento","intro":"Uma homenagem a quem torna o atendimento mais seguro e humano.","symbol":""},{"id":"natal","title":"Feliz Natal!","message":"Que a luz do Natal ilumine sua casa, que os abraços sejam demorados e que os instantes à mesa se transformem em lembranças felizes. Desejamos que você e sua família celebrem o nascimento de Jesus com paz, amor e esperança. Boas festas!","theme":"christmas","headline":"Que a luz do Natal entre em sua casa","intro":"Uma surpresa de Natal preparada com carinho.","symbol":""}];
 const images={
@@ -137,7 +141,41 @@ $('message').textContent=event.message;
 if(images[event.id]){
   $('main').classList.add('feature');$('artImage').src=images[event.id].src;$('artImage').alt=images[event.id].alt;$('art').hidden=false;
 }else if(event.symbol){$('motif').textContent=event.symbol;$('motif').hidden=false;}
+// O som só começa após um clique explícito, inclusive no Safari/iPhone.
+const soundThemes={
+  'natal':'natal','ano-novo':'ano-novo','pascoa':'pascoa',
+  'mulher':'mulher','maes':'familia','pais':'familia',
+  'trabalhador':'profissional','secretaria':'profissional',
+  'dentista':'profissional','protese':'profissional','asb-tsb':'profissional'
+};
+const cardAudio=$('cardAudio'), soundToggle=$('soundToggle');
+const soundTheme=soundThemes[event.id];
+if(soundTheme){
+  cardAudio.src='cartoes-comemorativos/audio/'+soundTheme+'.mp3';
+  soundToggle.hidden=false;
+}
+function updateSoundButton(){
+  soundToggle.textContent=cardAudio.paused?'Ouvir som novamente':'Parar som';
+}
+function stopCardSound(){
+  cardAudio.pause();
+  try{cardAudio.currentTime=0;}catch(e){}
+  updateSoundButton();
+}
+function playCardSound(){
+  if(!soundTheme)return;
+  try{
+    cardAudio.currentTime=0;
+    const playing=cardAudio.play();
+    if(playing&&typeof playing.catch==='function')playing.catch(updateSoundButton);
+  }catch(e){updateSoundButton();}
+}
+['play','pause','ended','error'].forEach(type=>cardAudio.addEventListener(type,updateSoundButton));
+soundToggle.addEventListener('click',()=>{
+  if(cardAudio.paused)playCardSound();else stopCardSound();
+});
 function openCard(){
+  playCardSound();
   $('intro').hidden=true;const card=$('card');card.hidden=false;card.classList.remove('reveal');void card.offsetWidth;card.classList.add('reveal');
   $('title').focus({preventScroll:true});
   if(innerWidth<740&&$('title').getBoundingClientRect().top<0)$('content').scrollIntoView({block:'start'});
@@ -151,7 +189,7 @@ function openCard(){
   }
 }
 $('open').addEventListener('click',openCard);
-$('again').addEventListener('click',()=>{$('card').hidden=true;$('intro').hidden=false;$('paper').replaceChildren();$('open').focus({preventScroll:true});});
+$('again').addEventListener('click',()=>{stopCardSound();$('card').hidden=true;$('intro').hidden=false;$('paper').replaceChildren();$('open').focus({preventScroll:true});});
 </script>
 </body>
 </html>
